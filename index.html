@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>任意継続と国保、どっちが得？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#3A3530; --ink-soft:#736C63; --paper:#FBF7F0; --panel:#FFFFFF;
+    --line:#E9E1D4; --accent:#4F8577; --accent-soft:#E4EFEA; --accent-deep:#3B6B5E;
+    --warm:#E8935C; --warm-soft:#FCECDF; --warm-deep:#B5642E;
+    --good:#4F8577; --winner-bg:#EDF5F0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans JP',sans-serif;line-height:1.7;font-size:15px;}
+  .wrap{max-width:960px;margin:0 auto;padding:36px 20px 90px;}
+  header{margin-bottom:32px;}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:700;color:var(--accent-deep);background:var(--accent-soft);padding:5px 14px;border-radius:20px;margin-bottom:14px;}
+  h1{font-family:'M PLUS Rounded 1c',sans-serif;font-size:clamp(24px,4.2vw,32px);margin:0 0 12px;font-weight:800;letter-spacing:.01em;line-height:1.4;}
+  .sub{color:var(--ink-soft);font-size:15px;max-width:640px;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;}
+  @media (max-width:820px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 26px;box-shadow:0 2px 10px rgba(58,53,48,.04);}
+  .panel + .panel{margin-top:18px;}
+  .panel-title{font-family:'M PLUS Rounded 1c',sans-serif;font-size:16px;font-weight:700;color:var(--ink);margin:0 0 18px;display:flex;align-items:center;gap:8px;}
+  .panel-title .dot{width:9px;height:9px;border-radius:50%;background:var(--warm);display:inline-block;flex:0 0 auto;}
+
+  .row{padding:12px 0;border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:none;}
+  .row-head{display:flex;justify-content:space-between;align-items:center;gap:14px;}
+  .row label{font-size:14.5px;color:var(--ink);font-weight:600;}
+  .row .hint{display:block;font-size:12px;color:var(--ink-soft);font-weight:400;margin-top:5px;line-height:1.6;}
+  .row .hint strong{color:var(--ink);font-weight:700;}
+  .field{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  input[type=number]{
+    font-family:'Noto Sans JP',sans-serif;font-size:16px;font-weight:600;
+    border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;width:100px;
+    text-align:right;background:var(--paper);color:var(--ink);
+  }
+  input:focus{outline:none;border-color:var(--accent);background:#fff;}
+  .unit{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;}
+
+  .toggle-pill{display:flex;gap:8px;}
+  .toggle-pill button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink-soft);font-family:'Noto Sans JP',sans-serif;font-size:13.5px;font-weight:600;padding:8px 16px;border-radius:20px;cursor:pointer;transition:.15s;}
+  .toggle-pill button.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  .note-box{margin-top:10px;font-size:12px;color:var(--ink-soft);line-height:1.7;background:var(--paper);border-radius:12px;padding:10px 14px;}
+  .cta{margin-top:22px;width:100%;padding:16px;border:none;border-radius:24px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;transition:.15s;}
+  .cta:hover{background:var(--accent-deep);}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  @media (max-width:640px){.compare{grid-template-columns:1fr;}}
+  .card{border:1.5px solid var(--line);border-radius:20px;padding:24px 24px;background:var(--panel);position:relative;}
+  .card.winner{border-color:var(--accent);background:var(--winner-bg);}
+  .card.winner::before{content:'こちらが安い';position:absolute;top:-13px;right:18px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;padding:4px 14px;border-radius:14px;font-family:'M PLUS Rounded 1c',sans-serif;}
+  .card-title{font-size:13.5px;font-weight:700;color:var(--ink-soft);margin-bottom:12px;}
+  .card-value{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800;font-size:30px;color:var(--ink);}
+  .card-value span{font-size:13px;font-weight:600;color:var(--ink-soft);margin-left:5px;}
+  .card-sub{font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.7;}
+
+  .diff-panel{background:var(--warm-soft);color:var(--warm-deep);border-radius:20px;padding:22px 24px;text-align:center;}
+  .diff-panel .label{font-size:12.5px;font-weight:600;letter-spacing:.02em;}
+  .diff-panel .value{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800;font-size:26px;margin-top:8px;}
+
+  .warn{margin-top:16px;background:var(--warm-soft);color:var(--warm-deep);border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.7;}
+  .note{margin-top:20px;font-size:12px;color:var(--ink-soft);line-height:1.8;}
+  .placeholder{color:#B3AB9E;font-size:14px;padding:36px 0;text-align:center;}
+
+  .closing{margin-top:44px;background:var(--ink);color:#fff;border-radius:24px;padding:34px 32px;}
+  .closing .eyebrow{background:rgba(255,255,255,.12);color:#F3C9AC;}
+  .closing h2{font-family:'M PLUS Rounded 1c',sans-serif;font-size:21px;margin:0 0 12px;font-weight:700;color:#fff;}
+  .closing p{font-size:14px;color:#D8D3CB;max-width:560px;margin:0 0 22px;line-height:1.8;}
+  .closing .cta{background:var(--warm);width:auto;padding:14px 30px;display:inline-block;text-decoration:none;}
+  .closing .cta:hover{background:var(--warm-deep);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">退職後の健康保険</span>
+    <h1>任意継続と国民健康保険、<br>どっちが得？</h1>
+    <p class="sub">退職すると、それまでの健康保険を任意継続するか、国民健康保険に切り替えるかを選ぶことになります（多くの場合、退職後20日以内に決める必要があります）。だいたいの数字で大丈夫です。まずは目安を見てみましょう。</p>
+  </header>
+
+  <div class="grid">
+    <div class="panel">
+      <p class="panel-title"><span class="dot"></span>ご本人について</p>
+      <div class="row">
+        <div class="row-head">
+          <label>退職前の給与年収<span class="hint">源泉徴収票の「支払金額」欄（税金・社会保険料が引かれる前の額面）をご記入ください。お手元になければ目安で構いません</span></label>
+          <div class="field"><input type="number" id="nenshu" value="500" min="0"><span class="unit">万円</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>年齢</label>
+          <div class="field"><input type="number" id="age" value="55" min="20" max="74"><span class="unit">歳</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>配偶者を扶養に入れますか<span class="hint">保険料の計算に影響します</span></label>
+          <div class="toggle-pill" id="haigushaToggle">
+            <button type="button" data-v="no" class="active">いない</button>
+            <button type="button" data-v="yes">入れる</button>
+          </div>
+        </div>
+        <div class="row-head hidden" id="haigushaAgeRow" style="display:none;padding-top:12px;">
+          <label>配偶者の年齢</label>
+          <div class="field"><input type="number" id="haigushaAge" value="53" min="20" max="74"><span class="unit">歳</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>お子さま（6歳未満）<span class="hint">未就学のお子さまの人数</span></label>
+          <div class="field"><input type="number" id="kodomoMiju" value="0" min="0" max="6"><span class="unit">人</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>お子さま（6歳以上）</label>
+          <div class="field"><input type="number" id="kodomoIjo" value="0" min="0" max="6"><span class="unit">人</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>その他、扶養に入れる同居の親族（75歳未満）<span class="hint">75歳以上の方は後期高齢者医療制度に加入するため対象外です</span></label>
+          <div class="field"><input type="number" id="sonotaKazoku" value="0" min="0" max="6"><span class="unit">人</span></div>
+        </div>
+        <div class="row-head hidden" id="sonotaKaigoRow" style="display:none;padding-top:12px;">
+          <label>　うち40〜64歳の人数</label>
+          <div class="field"><input type="number" id="sonotaKaigo" value="0" min="0" max="6"><span class="unit">人</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title"><span class="dot"></span>任意継続の目安</p>
+      <div class="row">
+        <div class="row-head">
+          <label>加入していた制度<span class="hint">標準報酬月額の上限が変わります</span></label>
+        </div>
+        <div class="toggle-pill" id="seidoToggle" style="margin-top:10px;flex-wrap:wrap;">
+          <button type="button" data-v="kyoukai" data-cap="32" class="active">協会けんぽ</button>
+          <button type="button" data-v="shigaku" data-cap="38">私学共済</button>
+          <button type="button" data-v="sonota" data-cap="40">その他（公務員共済・組合健保など）</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>標準報酬月額<span class="hint" id="hyojunHint">給与年収から自動で概算しています（協会けんぽの上限32万円を反映済み）。健康保険料決定通知書をお持ちなら、そちらの数字を優先してください</span></label>
+          <div class="field"><input type="number" id="hyojunGetsugaku" value="32" min="0"><span class="unit">万円</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>保険料率<span class="hint">加入する健保組合により異なります（目安：約9.5〜10.5%）</span></label>
+          <div class="field"><input type="number" id="ritsu" value="10.0" min="0" step="0.01"><span class="unit">%</span></div>
+        </div>
+      </div>
+      <button class="cta" id="calcBtn">計算してみる</button>
+      <div class="note-box" id="hyojunNote">任意継続の標準報酬月額は、「退職時の標準報酬月額」と「加入する制度の全被保険者・組合員の平均額」の低い方が適用されます。健康保険料決定通知書がお手元になくても、この概算のままで大丈夫です。</div>
+    </div>
+  </div>
+
+
+  <div id="result" style="margin-top:20px;">
+    <p class="placeholder">項目を入力して「計算してみる」を押してください</p>
+  </div>
+
+  <div class="panel" style="margin-top:24px;">
+    <p class="panel-title"><span class="dot"></span>この試算で考慮していない要素（結果への影響が大きい順です）</p>
+    <div class="row">
+      <label>① 会社都合の退職による国保の軽減特例<span class="hint">倒産・解雇等に該当する場合、国保が大幅に安くなる方向に働きます。<strong>目安：国保 −数十万円</strong>。結論が逆転する可能性もあります。</span></label>
+    </div>
+    <div class="row">
+      <label>② 加入していた制度の標準報酬月額の上限額（「その他」を選んだ場合）<span class="hint">目安として標準報酬月額40万円で概算していますが、実際の上限は組合により異なります。<strong>目安：健保（任意継続） ±10万円</strong></span></label>
+    </div>
+    <div class="row">
+      <label>③ 配偶者・扶養親族の収入<span class="hint">収入があるほど国保が高くなる方向に働きます。<strong>目安：国保 +0〜8万円</strong>（お一人あたり）。任意継続と国保の差がこれより大きく開いている場合、結論が変わることはあまりありません。</span></label>
+    </div>
+    <div class="row">
+      <label>④ 加入・扶養の資格要件<span class="hint">任意継続には「退職まで継続して2ヶ月以上の被保険者期間があること」、扶養に入れるには「本人の年収が130万円未満（60歳以上・障害者は180万円未満）」という要件があります。金額ではなく「そもそも選べるか」に関わるため、該当しない場合はこの比較自体が成り立ちません。</span></label>
+    </div>
+    <div class="row">
+      <label>⑤ お住まいの市区町村による差<span class="hint">国保は全国平均の料率で概算しています。実際の料率は市区町村ごとに異なり、平均より高い自治体・低い自治体の両方があります。<strong>目安：国保 ±数万円〜十数万円</strong>。加えて令和8年度からは全国的に「子ども・子育て支援納付金分」が新設され、国保はこの試算より高くなる見込みです。</span></label>
+    </div>
+    <div class="note-box">本ツールの国民健康保険料は、全国平均の料率を基にした概算です（お住まいの市区町村によって、実際の料率はこれより高いことも低いこともあります）。また、令和8年度から全国的に「子ども・子育て支援納付金分」が新たに加わり、国保はこの試算より高くなる見込みです（本ツールでは未反映）。国保は前年の所得で決まるため、この試算は退職1年目の比較です。2年目以降は前年所得が下がることで軽減制度の対象になり、結果が変わることがあります。正確な金額とご自身に合った選択は、面談でご確認ください。</div>
+  </div>
+
+  <div id="branchArea"></div>
+</div>
+
+<script>
+/* ===================================================================
+   任意継続（その他社保）の計算ロジックはフル版「収支確認表V1.1」の
+   PARAMS.その他社保_介護保険料率目安 等を複製したものです。
+   国保の料率は芦屋市固有の値ではなく、全国平均の推計値に置き換えています
+   （医療分：厚労省公表の全国平均、支援・介護分：令和6年度国民健康保険実態調査
+   全国計の調定額比率で按分。詳細はPARAMS.国保_全国推計のコメント参照）。
+   扶養家族の年齢構成に応じた介護分・未就学児の均等割軽減を加えています。
+   年度改正時、および全国平均データが更新された場合は合わせて更新してください。
+=================================================================== */
+const PARAMS = {
+  給与所得控除: [
+    { 収入上限: 2200000, 控除額: 740000 },
+    { 収入下限: 2200001, 収入上限: 3600000, 計算式: (n)=> n*0.30+80000 },
+    { 収入下限: 3600001, 収入上限: 6600000, 計算式: (n)=> n*0.20+440000 },
+    { 収入下限: 6600001, 収入上限: 8500000, 計算式: (n)=> n*0.10+1100000 },
+    { 収入下限: 8500001, 控除額: 1950000 },
+  ],
+  国保_全国推計: {
+    // 医療分：厚生労働省公表の全国平均値（令和5年度、旧ただし書・4方式）をそのまま使用
+    // 出典：厚労省保険局資料（第205回社会保障審議会医療保険部会、令和7年11月）
+    医療: { 率:0.0922, 均等:31700, 平等:26649, 上限:660000 },
+    // 支援・介護分：全国平均の率は公表資料が見つからなかったため、
+    // 厚労省「国民健康保険実態調査」令和6年度・全国計の保険料調定額比率
+    // （支援/医療=0.351、介護/医療=0.1225）で医療分から按分した推計値
+    支援: { 率:0.0324, 均等:11126, 平等:9354, 上限:260000 },
+    介護: { 率:0.0113, 均等:3882, 平等:3264, 上限:170000 },
+  },
+  国民年金_年額: 215040,
+  その他社保_介護保険料率目安: 0.0162,
+  未就学児軽減率: 0.5, // 国の制度：6歳未満の均等割を5割軽減
+  // 任意継続の標準報酬月額上限（万円）。「退職時」と「全被保険者・組合員の平均額」の低い方が適用されるため、
+  // 平均額側の目安をここに置く。出典：協会けんぽ＝令和8年度公式発表、私学共済＝私学共済事業 任意継続掛金早見表(令和7年度)
+  標準報酬月額上限目安: { kyoukai: 32, shigaku: 38 },
+};
+
+const manToEn = m => Math.round(m*10000);
+const enToMan = e => Math.round(e/1000)/10;
+
+function calcKyuyoKoujo(en){
+  for(const row of PARAMS.給与所得控除){
+    const joge = row.収入上限 ?? Infinity;
+    if(en<=joge) return row.控除額!=null ? row.控除額 : Math.round(row.計算式(en));
+  }
+  return PARAMS.給与所得控除.at(-1).控除額;
+}
+function calcKyuyoShotoku(nenshuMan){
+  const en = manToEn(nenshuMan);
+  return Math.max(0, en - calcKyuyoKoujo(en));
+}
+
+// 国保（全国平均推計）：均等割は加入人数分（未就学児は5割軽減）、介護分は40〜64歳の加入者数分、平等割は世帯で1回のみ
+function calcKokuho(shotokuGoukei, ninzuInfo){
+  const p = PARAMS.国保_全国推計;
+  const santei = Math.max(0, shotokuGoukei - 430000);
+  const { otonaNinzu, mijuNinzu, kaigoTaishoNinzu } = ninzuInfo;
+  const kintouKazu = otonaNinzu + mijuNinzu*PARAMS.未就学児軽減率;
+
+  const iryo = Math.min(santei*p.医療.率 + p.医療.均等*kintouKazu + p.医療.平等, p.医療.上限);
+  const shien = Math.min(santei*p.支援.率 + p.支援.均等*kintouKazu + p.支援.平等, p.支援.上限);
+  const kaigo = kaigoTaishoNinzu>0
+    ? Math.min(santei*p.介護.率 + p.介護.均等*kaigoTaishoNinzu + p.介護.平等, p.介護.上限)
+    : 0;
+  return { 医療:iryo, 支援:shien, 介護:kaigo, 合計: iryo+shien+kaigo };
+}
+
+// 任意継続：標準報酬月額×料率×12ヶ月、全額自己負担（扶養家族が増えても保険料は変わらない）
+function calcNinikeizoku(hyojunGetsugakuMan, ritsuPct, age){
+  const getsugakuEn = manToEn(hyojunGetsugakuMan);
+  const kenkou = Math.round(getsugakuEn * (ritsuPct/100) * 12);
+  const kaigo = (age>=40&&age<65) ? Math.round(getsugakuEn * PARAMS.その他社保_介護保険料率目安 * 12) : 0;
+  return kenkou + kaigo;
+}
+/* ===================================================================
+   ここまでフル版からの複製・拡張ブロック
+=================================================================== */
+
+// ===== 配偶者トグル =====
+const haigushaToggle = document.getElementById('haigushaToggle');
+const haigushaAgeRow = document.getElementById('haigushaAgeRow');
+haigushaToggle.querySelectorAll('button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    haigushaToggle.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const show = btn.dataset.v==='yes' ? 'flex' : 'none';
+    haigushaAgeRow.style.display = show;
+  });
+});
+
+// ===== その他の同居家族：人数が1以上なら内訳（40〜64歳の人数）を表示 =====
+const sonotaKazokuInput = document.getElementById('sonotaKazoku');
+const sonotaKaigoRow = document.getElementById('sonotaKaigoRow');
+sonotaKazokuInput.addEventListener('input', ()=>{
+  const n = parseInt(sonotaKazokuInput.value)||0;
+  sonotaKaigoRow.style.display = n>0 ? 'flex' : 'none';
+});
+
+// ===== 加入していた制度：選択で標準報酬月額の上限が変わる =====
+const seidoToggle = document.getElementById('seidoToggle');
+const hyojunHint = document.getElementById('hyojunHint');
+const hyojunNote = document.getElementById('hyojunNote');
+let hyojunTouched = false;
+const hyojunInput = document.getElementById('hyojunGetsugaku');
+hyojunInput.addEventListener('input', ()=>{ hyojunTouched = true; });
+
+function currentCap(){
+  const btn = seidoToggle.querySelector('.active');
+  const cap = parseFloat(btn.dataset.cap)||0;
+  return { seido: btn.dataset.v, cap };
+}
+function updateHyojunDefault(){
+  const nenshuMan = parseFloat(document.getElementById('nenshu').value)||0;
+  const { seido, cap } = currentCap();
+  if(seido==='sonota'){
+    hyojunHint.textContent = `給与年収から自動で概算しています（目安として上限${cap}万円を反映済み。実際の上限は組合により32万〜47万円程度と幅があります）。決定通知書をお持ちなら、そちらの数字を優先してください。`;
+    hyojunNote.textContent = `公務員共済（省庁・自治体ごと）や組合健保（会社ごと）は、上限額が組合によって異なり、確認できた例では月32万円〜47万円程度でした。ここでは目安として月${cap}万円をあてはめています。実際の金額は、加入されていた共済組合・健保組合の通知書やしおりでご確認ください。`;
+    if(!hyojunTouched) hyojunInput.value = Math.min(Math.round(nenshuMan/12), cap);
+  } else {
+    const label = seido==='kyoukai' ? '協会けんぽ' : '私学共済';
+    hyojunHint.textContent = `給与年収から自動で概算しています（${label}の上限${cap}万円を反映済み）。健康保険料決定通知書をお持ちなら、そちらの数字を優先してください。`;
+    hyojunNote.textContent = `任意継続の標準報酬月額は、「退職時の標準報酬月額」と「加入する制度の全被保険者・組合員の平均額」の低い方が適用されます。${label}の場合、この平均額は月${cap}万円です。健康保険料決定通知書がお手元になくても、この概算のままで大丈夫です。`;
+    if(!hyojunTouched) hyojunInput.value = Math.min(Math.round(nenshuMan/12), cap);
+  }
+}
+seidoToggle.querySelectorAll('button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    seidoToggle.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    updateHyojunDefault();
+  });
+});
+document.getElementById('nenshu').addEventListener('input', updateHyojunDefault);
+
+document.getElementById('calcBtn').addEventListener('click', ()=>{
+  const nenshuMan = parseFloat(document.getElementById('nenshu').value)||0;
+  const age = parseInt(document.getElementById('age').value)||55;
+  const hasHaigusha = haigushaToggle.querySelector('.active').dataset.v==='yes';
+  const haigushaAge = hasHaigusha ? (parseInt(document.getElementById('haigushaAge').value)||0) : null;
+  const kodomoMiju = parseInt(document.getElementById('kodomoMiju').value)||0;
+  const kodomoIjo = parseInt(document.getElementById('kodomoIjo').value)||0;
+  const sonotaKazoku = parseInt(document.getElementById('sonotaKazoku').value)||0;
+  const sonotaKaigo = sonotaKazoku>0 ? Math.min(sonotaKazoku, parseInt(document.getElementById('sonotaKaigo').value)||0) : 0;
+  const hyojunGetsugakuMan = parseFloat(document.getElementById('hyojunGetsugaku').value)||0;
+  const ritsuPct = parseFloat(document.getElementById('ritsu').value)||0;
+
+  // 国保は世帯全員の所得を合算する（本人の前年所得の概算＋配偶者の年収があればその所得分も加算）
+  const shotoku = calcKyuyoShotoku(nenshuMan);
+
+  const otonaNinzu = 1 + (hasHaigusha?1:0) + kodomoIjo + sonotaKazoku; // 均等割フル額の対象
+  const mijuNinzu = kodomoMiju; // 5割軽減の対象
+  const kaigoTaishoNinzu = (age>=40&&age<65?1:0) + (hasHaigusha && haigushaAge>=40 && haigushaAge<65 ? 1 : 0) + sonotaKaigo;
+
+  const kokuhoEn = calcKokuho(shotoku, { otonaNinzu, mijuNinzu, kaigoTaishoNinzu }).合計;
+  const ninikeizokuEn = calcNinikeizoku(hyojunGetsugakuMan, ritsuPct, age);
+
+  const kokuhoMan = enToMan(kokuhoEn);
+  const ninikeizokuMan = enToMan(ninikeizokuEn);
+  const diff = Math.abs(kokuhoMan - ninikeizokuMan);
+  const ninikeizokuWins = ninikeizokuMan < kokuhoMan;
+  const fuyoNinzu = (hasHaigusha?1:0) + kodomoMiju + kodomoIjo + sonotaKazoku;
+
+  document.getElementById('result').innerHTML = `
+    <div class="compare">
+      <div class="card ${ninikeizokuWins ? 'winner' : ''}">
+        <div class="card-title">任意継続</div>
+        <div class="card-value">${ninikeizokuMan.toLocaleString()}<span>万円/年</span></div>
+        <div class="card-sub">標準報酬月額${hyojunGetsugakuMan}万円 × ${ritsuPct}% × 12ヶ月${age>=40&&age<65?'（介護保険料込み）':''}。家族${fuyoNinzu}人を扶養に入れても金額は変わりません。</div>
+      </div>
+      <div class="card ${!ninikeizokuWins ? 'winner' : ''}">
+        <div class="card-title">国民健康保険（全国平均の料率で概算）</div>
+        <div class="card-value">${kokuhoMan.toLocaleString()}<span>万円/年</span></div>
+        <div class="card-sub">前年所得をもとに全国平均の料率で概算。加入人数${1+fuyoNinzu}人（ご本人＋家族${fuyoNinzu}人）分の均等割を含みます（6歳未満のお子さまは5割軽減を反映）。国民年金保険料は含みません（任意継続と共通でかかるため）。</div>
+      </div>
+    </div>
+    <div class="diff-panel">
+      <div class="label">年間の差額</div>
+      <div class="value">${diff.toLocaleString()} 万円　${ninikeizokuWins ? '任意継続の方が安い見込みです' : '国保の方が安い見込みです'}</div>
+    </div>
+    ${fuyoNinzu>0 && !ninikeizokuWins ? '<div class="warn">扶養家族がいる場合、国保は加入人数分の均等割が上乗せされるため、単身の場合より任意継続が有利になりやすい傾向があります。標準報酬月額の上限（健保組合により異なります）によっては、任意継続がさらに安くなる可能性もあります。</div>' : ''}
+    <div class="note-box">共通でかかる国民年金保険料は年額${enToMan(PARAMS.国民年金_年額).toLocaleString()}万円です（60歳未満の場合）。どちらを選んでも同額のため、上記の比較には含めていません。</div>
+  `;
+
+  renderClosing();
+});
+
+function renderClosing(){
+  document.getElementById('branchArea').innerHTML = `
+    <div class="closing">
+      <span class="eyebrow">この先は、お一人お一人で変わります</span>
+      <h2>「安い方」だけでは決められないこともあります</h2>
+      <p>任意継続は2年間で自動的に終了し、その後は国保に切り替わります。将来の見込み所得によっては「最初は任意継続、翌年から国保」という選択が最も安くなることもあります。また、会社都合の退職なら国保の軽減制度が使える場合もあります。実際の証明書の数字を見ながら、一緒に確認しませんか。</p>
+      <a class="cta" href="mailto:info@example.com?subject=%E9%80%80%E8%81%B7%E5%BE%8C%E3%81%AE%E5%81%A5%E5%BA%B7%E4%BF%9D%E9%99%BA%E7%9B%B8%E8%AB%87%E5%B8%8C%E6%9C%9B">健康保険の相談を申し込む</a>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
