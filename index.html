@@ -43,6 +43,12 @@
     text-align:right;background:var(--paper);color:var(--ink);
   }
   input:focus{outline:none;border-color:var(--accent);background:#fff;}
+  select{
+    font-family:'Noto Sans JP',sans-serif;font-size:14.5px;font-weight:600;
+    border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;
+    background:var(--paper);color:var(--ink);max-width:220px;
+  }
+  select:focus{outline:none;border-color:var(--accent);background:#fff;}
   .unit{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;}
 
   .toggle-pill{display:flex;gap:8px;}
@@ -147,6 +153,46 @@
         <div class="row-head hidden" id="sonotaKaigoRow" style="display:none;padding-top:12px;">
           <label>　うち40〜64歳の人数</label>
           <div class="field"><input type="number" id="sonotaKaigo" value="0" min="0" max="6"><span class="unit">人</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-head">
+          <label>お住まいの市区町村<span class="hint">兵庫県内であれば、実際の料率で計算します。それ以外の方は「全国平均」のままで概算するか、お手元に納付通知書があれば「自分で入力」も選べます</span></label>
+          <select id="shichouSelect">
+            <option value="">全国平均</option>
+            <option value="__custom__">自分で入力（お手元の通知書から）</option>
+          </select>
+        </div>
+        <div id="customRateArea" style="display:none;width:100%;padding-top:14px;">
+          <div class="note-box" style="margin-bottom:12px;">国民健康保険料の決定通知書、または市区町村ホームページの「保険料率」のページに記載の数字を入力してください。分からない項目は空欄のままで、全国平均の数字を使います。</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;font-size:12px;color:var(--ink-soft);">
+            <div></div><div style="text-align:center;">所得割率(%)</div><div style="text-align:center;">均等割(円)</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;align-items:center;margin-top:4px;">
+            <label style="font-size:13px;">医療分</label>
+            <input type="number" id="c_iryo_ritsu" style="width:100%;font-size:13px;padding:6px 8px;" step="0.01" placeholder="例 7.6">
+            <input type="number" id="c_iryo_kintou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 32000">
+            <label style="font-size:13px;">支援分</label>
+            <input type="number" id="c_shien_ritsu" style="width:100%;font-size:13px;padding:6px 8px;" step="0.01" placeholder="例 3.1">
+            <input type="number" id="c_shien_kintou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 13000">
+            <label style="font-size:13px;">介護分</label>
+            <input type="number" id="c_kaigo_ritsu" style="width:100%;font-size:13px;padding:6px 8px;" step="0.01" placeholder="例 2.7">
+            <input type="number" id="c_kaigo_kintou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 14000">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;font-size:12px;color:var(--ink-soft);margin-top:10px;">
+            <div></div><div style="text-align:center;">平等割(円・世帯で1回)</div><div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;align-items:center;margin-top:4px;">
+            <label style="font-size:13px;">医療分</label>
+            <input type="number" id="c_iryo_heitou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 21000">
+            <div></div>
+            <label style="font-size:13px;">支援分</label>
+            <input type="number" id="c_shien_heitou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 8600">
+            <div></div>
+            <label style="font-size:13px;">介護分</label>
+            <input type="number" id="c_kaigo_heitou" style="width:100%;font-size:13px;padding:6px 8px;" placeholder="例 6900">
+            <div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -258,6 +304,52 @@ const PARAMS = {
   国民年金_年額: 215040,
   その他社保_介護保険料率目安: 0.0162,
   未就学児軽減率: 0.5, // 国の制度：6歳未満の均等割を5割軽減
+  // 兵庫県内市町の実際の料率（令和8年度、兵庫県公表「市町村標準保険料率」PDFより）
+  // 出典：https://web.pref.hyogo.lg.jp/kf07/r8hyojunhokennryouritu.html
+  // 標準保険料率であり、各市町の実際の料率と完全には一致しない場合がある旨に留意
+  国保_兵庫県内市町: {
+  '神戸市':{医療:{率:0.077,均等:33452,平等:21512},支援:{率:0.0313,均等:13532,平等:8702},介護:{率:0.0277,均等:14111,平等:7027}},
+  '姫路市':{医療:{率:0.0755,均等:32795,平等:21089},支援:{率:0.0311,均等:13459,平等:8655},介護:{率:0.0275,均等:14010,平等:6976}},
+  '尼崎市':{医療:{率:0.0771,均等:33525,平等:21558},支援:{率:0.0312,均等:13491,平等:8676},介護:{率:0.0275,均等:14039,平等:6991}},
+  '明石市':{医療:{率:0.0754,均等:32776,平等:21077},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '西宮市':{医療:{率:0.0754,均等:32768,平等:21072},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '洲本市':{医療:{率:0.0743,均等:32292,平等:20765},支援:{率:0.0311,均等:13433,平等:8638},介護:{率:0.0274,均等:13982,平等:6962}},
+  '芦屋市':{医療:{率:0.0756,均等:32876,平等:21141},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '伊丹市':{医療:{率:0.0751,均等:32632,平等:20984},支援:{率:0.0311,均等:13455,平等:8652},介護:{率:0.0275,均等:14015,平等:6979}},
+  '相生市':{医療:{率:0.0754,均等:32770,平等:21073},支援:{率:0.0311,均等:13433,平等:8638},介護:{率:0.0274,均等:13980,平等:6961}},
+  '加古川市':{医療:{率:0.0746,均等:32442,平等:20862},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '赤穂市':{医療:{率:0.0752,均等:32703,平等:21030},支援:{率:0.0311,均等:13434,平等:8639},介護:{率:0.0274,均等:13981,平等:6962}},
+  '西脇市':{医療:{率:0.0742,均等:32259,平等:20744},支援:{率:0.0311,均等:13434,平等:8639},介護:{率:0.0274,均等:13981,平等:6962}},
+  '宝塚市':{医療:{率:0.0765,均等:33242,平等:21377},支援:{率:0.0312,均等:13493,平等:8677},介護:{率:0.0277,均等:14106,平等:7024}},
+  '三木市':{医療:{率:0.0738,均等:32093,平等:20638},支援:{率:0.0311,均等:13432,平等:8637},介護:{率:0.0274,均等:13980,平等:6961}},
+  '高砂市':{医療:{率:0.0764,均等:33205,平等:21353},支援:{率:0.0312,均等:13482,平等:8670},介護:{率:0.0275,均等:14021,平等:6982}},
+  '川西市':{医療:{率:0.0748,均等:32512,平等:20907},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '小野市':{医療:{率:0.0742,均等:32258,平等:20744},支援:{率:0.0311,均等:13431,平等:8637},介護:{率:0.0274,均等:13980,平等:6961}},
+  '三田市':{医療:{率:0.0747,均等:32458,平等:20872},支援:{率:0.0311,均等:13433,平等:8638},介護:{率:0.0274,均等:13980,平等:6961}},
+  '加西市':{医療:{率:0.0751,均等:32627,平等:20981},支援:{率:0.0311,均等:13431,平等:8637},介護:{率:0.0274,均等:13989,平等:6966}},
+  '猪名川町':{医療:{率:0.0709,均等:30809,平等:19812},支援:{率:0.0311,均等:13437,平等:8641},介護:{率:0.0274,均等:13992,平等:6967}},
+  '加東市':{医療:{率:0.0748,均等:32501,平等:20900},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13979,平等:6961}},
+  '多可町':{医療:{率:0.0718,均等:31226,平等:20080},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '稲美町':{医療:{率:0.0757,均等:32910,平等:21163},支援:{率:0.0311,均等:13446,平等:8647},介護:{率:0.0275,均等:14013,平等:6978}},
+  '播磨町':{医療:{率:0.0755,均等:32797,平等:21090},支援:{率:0.0311,均等:13447,平等:8647},介護:{率:0.0275,均等:14011,平等:6976}},
+  '市川町':{医療:{率:0.0638,均等:27711,平等:17820},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '福崎町':{医療:{率:0.0711,均等:30888,平等:19863},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '神河町':{医療:{率:0.074,均等:32142,平等:20669},支援:{率:0.0311,均等:13433,平等:8639},介護:{率:0.0274,均等:13978,平等:6960}},
+  '太子町':{医療:{率:0.0758,均等:32926,平等:21173},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  'たつの市':{医療:{率:0.0739,均等:32108,平等:20647},支援:{率:0.0311,均等:13435,平等:8640},介護:{率:0.0274,均等:13983,平等:6963}},
+  '上郡町':{医療:{率:0.0735,均等:31949,平等:20545},支援:{率:0.0311,均等:13440,平等:8643},介護:{率:0.0274,均等:13979,平等:6961}},
+  '佐用町':{医療:{率:0.0724,均等:31462,平等:20232},支援:{率:0.0311,均等:13431,平等:8637},介護:{率:0.0274,均等:13980,平等:6961}},
+  '宍粟市':{医療:{率:0.0746,均等:32430,平等:20854},支援:{率:0.0311,均等:13431,平等:8637},介護:{率:0.0274,均等:13982,平等:6962}},
+  '香美町':{医療:{率:0.0613,均等:26648,平等:17136},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '新温泉町':{医療:{率:0.0672,均等:29221,平等:18791},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '養父市':{医療:{率:0.0711,均等:30895,平等:19867},支援:{率:0.0311,均等:13432,平等:8638},介護:{率:0.0274,均等:13980,平等:6961}},
+  '朝来市':{医療:{率:0.0729,均等:31704,平等:20387},支援:{率:0.0311,均等:13432,平等:8638},介護:{率:0.0274,均等:13982,平等:6962}},
+  '丹波市':{医療:{率:0.074,均等:32154,平等:20677},支援:{率:0.0311,均等:13430,平等:8637},介護:{率:0.0274,均等:13978,平等:6960}},
+  '丹波篠山市':{医療:{率:0.0755,均等:32829,平等:21111},支援:{率:0.0311,均等:13430,平等:8636},介護:{率:0.0274,均等:13978,平等:6960}},
+  '淡路市':{医療:{率:0.075,均等:32608,平等:20969},支援:{率:0.0311,均等:13432,平等:8637},介護:{率:0.0274,均等:13980,平等:6961}},
+  '南あわじ市':{医療:{率:0.0736,均等:31982,平等:20566},支援:{率:0.0311,均等:13436,平等:8640},介護:{率:0.0274,均等:13979,平等:6961}},
+  '豊岡市':{医療:{率:0.0673,均等:29265,平等:18819},支援:{率:0.0311,均等:13436,平等:8640},介護:{率:0.0274,均等:13981,平等:6962}},
+  },
   // 任意継続の標準報酬月額上限（万円）。「退職時」と「全被保険者・組合員の平均額」の低い方が適用されるため、
   // 平均額側の目安をここに置く。出典：協会けんぽ＝令和8年度公式発表、私学共済＝私学共済事業 任意継続掛金早見表
   // （令和7年度PDFで38万円を確認、令和8年度PDF（k_ninkei_kakekin_hayami_2026.pdf）でも
@@ -303,8 +395,14 @@ function calcNenkinShotoku(nenkinMan, age){
 }
 
 // 国保（全国平均推計）：均等割は加入人数分（未就学児は5割軽減）、介護分は40〜64歳の加入者数分、平等割は世帯で1回のみ
-function calcKokuho(shotokuGoukei, ninzuInfo){
-  const p = PARAMS.国保_全国推計;
+function calcKokuho(shotokuGoukei, ninzuInfo, shichouParams){
+  const zenkoku = PARAMS.国保_全国推計;
+  // 率・均等・平等は指定があれば市町別データを使い、上限額は全国共通のものを使う
+  const p = {
+    医療: { ...zenkoku.医療, ...(shichouParams?.医療 || {}) },
+    支援: { ...zenkoku.支援, ...(shichouParams?.支援 || {}) },
+    介護: { ...zenkoku.介護, ...(shichouParams?.介護 || {}) },
+  };
   const santei = Math.max(0, shotokuGoukei - 430000);
   const { otonaNinzu, mijuNinzu, kaigoTaishoNinzu } = ninzuInfo;
   const kintouKazu = otonaNinzu + mijuNinzu*PARAMS.未就学児軽減率;
@@ -384,6 +482,44 @@ seidoToggle.querySelectorAll('button').forEach(btn=>{
 });
 document.getElementById('gekkyu').addEventListener('input', updateHyojunDefault);
 
+// ===== 市区町村選択欄：兵庫県内41市町を追加 =====
+const shichouSelect = document.getElementById('shichouSelect');
+Object.keys(PARAMS.国保_兵庫県内市町).forEach(name=>{
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = `兵庫県 ${name}`;
+  shichouSelect.appendChild(opt);
+});
+const customRateArea = document.getElementById('customRateArea');
+shichouSelect.addEventListener('change', ()=>{
+  customRateArea.style.display = shichouSelect.value==='__custom__' ? 'block' : 'none';
+});
+
+function readCustomShichouParams(){
+  const zenkoku = PARAMS.国保_全国推計;
+  const num = (id, fallback) => {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? fallback : v;
+  };
+  return {
+    医療: {
+      率: num('c_iryo_ritsu', zenkoku.医療.率*100)/100,
+      均等: num('c_iryo_kintou', zenkoku.医療.均等),
+      平等: num('c_iryo_heitou', zenkoku.医療.平等),
+    },
+    支援: {
+      率: num('c_shien_ritsu', zenkoku.支援.率*100)/100,
+      均等: num('c_shien_kintou', zenkoku.支援.均等),
+      平等: num('c_shien_heitou', zenkoku.支援.平等),
+    },
+    介護: {
+      率: num('c_kaigo_ritsu', zenkoku.介護.率*100)/100,
+      均等: num('c_kaigo_kintou', zenkoku.介護.均等),
+      平等: num('c_kaigo_heitou', zenkoku.介護.平等),
+    },
+  };
+}
+
 document.getElementById('calcBtn').addEventListener('click', ()=>{
   const nenshuMan = parseFloat(document.getElementById('nenshu').value)||0;
   const age = parseInt(document.getElementById('age').value)||55;
@@ -414,7 +550,12 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
   const mijuNinzu = kodomoMiju; // 5割軽減の対象
   const kaigoTaishoNinzu = (age>=40&&age<65?1:0) + (hasHaigusha && haigushaAge>=40 && haigushaAge<65 ? 1 : 0) + sonotaKaigo;
 
-  const kokuhoEn = calcKokuho(shotoku, { otonaNinzu, mijuNinzu, kaigoTaishoNinzu }).合計;
+  const shichouName = document.getElementById('shichouSelect').value;
+  const isCustom = shichouName === '__custom__';
+  const shichouParams = isCustom ? readCustomShichouParams() : (shichouName ? PARAMS.国保_兵庫県内市町[shichouName] : null);
+  const shichouLabel = isCustom ? '入力された料率' : shichouName;
+
+  const kokuhoEn = calcKokuho(shotoku, { otonaNinzu, mijuNinzu, kaigoTaishoNinzu }, shichouParams).合計;
   const ninikeizokuEn = calcNinikeizoku(hyojunGetsugakuMan, ritsuPct, age);
 
   const { seido, cap } = currentCap();
@@ -437,9 +578,9 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
         <div class="card-sub">標準報酬月額${hyojunGetsugakuMan}万円 × ${ritsuPct}% × 12ヶ月${age>=40&&age<65?'（介護保険料込み）':''}。家族${fuyoNinzu}人を扶養に入れても金額は変わりません。</div>
       </div>
       <div class="card ${!ninikeizokuWins ? 'winner' : ''}">
-        <div class="card-title">国民健康保険（全国平均の料率で概算）</div>
+        <div class="card-title">国民健康保険（${isCustom ? '入力された料率で計算' : shichouName ? shichouName+'の実際の料率' : '全国平均の料率で概算'}）</div>
         <div class="card-value">${kokuhoMan.toLocaleString()}<span>万円/年</span></div>
-        <div class="card-sub">前年所得をもとに全国平均の料率で概算。加入人数${1+fuyoNinzu}人（ご本人＋家族${fuyoNinzu}人）分の均等割を含みます（6歳未満のお子さまは5割軽減を反映）。国民年金保険料は含みません（任意継続と共通でかかるため）。</div>
+        <div class="card-sub">前年所得をもとに${isCustom ? '入力していただいた料率' : shichouName ? `兵庫県${shichouName}の令和8年度標準保険料率` : '全国平均の料率'}で概算。加入人数${1+fuyoNinzu}人（ご本人＋家族${fuyoNinzu}人）分の均等割を含みます（6歳未満のお子さまは5割軽減を反映）。国民年金保険料は含みません（任意継続と共通でかかるため）。${shichouName ? '子ども・子育て支援納付金分は含んでいません。' : ''}</div>
       </div>
     </div>
     <div class="diff-panel">
@@ -456,7 +597,7 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
 
 function renderClosing(){
   document.getElementById('branchArea').innerHTML = `
-    <div class="note-box" style="margin-top:20px;">このツールについてご不明な点があれば、<a href="mailto:info@example.com?subject=%E4%BB%BB%E6%84%8F%E7%B6%99%E7%B6%9A%E3%81%A8%E5%9B%BD%E4%BF%9D%E3%81%AE%E6%AF%94%E8%BC%83%E3%83%84%E3%83%BC%E3%83%AB%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" style="color:var(--accent-deep);font-weight:600;">こちら</a>までお気軽にご連絡ください。</div>
+    <div class="note-box" style="margin-top:20px;">このツールについてご不明な点があれば、<a href="mailto:gw0023368@gmail.com?subject=%E4%BB%BB%E6%84%8F%E7%B6%99%E7%B6%9A%E3%81%A8%E5%9B%BD%E4%BF%9D%E3%81%AE%E6%AF%94%E8%BC%83%E3%83%84%E3%83%BC%E3%83%AB%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6" style="color:var(--accent-deep);font-weight:600;">こちら</a>までお気軽にご連絡ください。</div>
   `;
 }
 </script>
