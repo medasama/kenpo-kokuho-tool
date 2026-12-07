@@ -264,7 +264,7 @@
       <label>加入・扶養の資格要件<span class="hint">任意継続には「退職まで継続して2ヶ月以上の被保険者期間があること」、扶養に入れるには「本人の年収が130万円未満（60歳以上・障害者は180万円未満）」という要件があります。該当しない場合、この比較自体が成り立ちません。</span></label>
     </div>
     <div class="row">
-      <label>お住まいの市区町村による差<span class="hint">初期設定は全国平均です。国保の実際の料率は市区町村ごとに異なるため、より正確に知りたい方は「自分で入力」欄に、お住まいの市区町村の料率（ネット検索や納付通知書で確認できます）を入力してください。<strong>目安：国保 ±数万円〜十数万円</strong>。加えて令和8年度からは「子ども・子育て支援納付金分」が新たに加わっており、この試算には反映されていないため、実際の国保はここに表示する金額より高くなります。</span></label>
+      <label>お住まいの市区町村による差<span class="hint">初期設定は全国平均です。国保の実際の料率は市区町村ごとに異なるため、より正確に知りたい方は「自分で入力」欄に、お住まいの市区町村の料率（ネット検索や納付通知書で確認できます）を入力してください。<strong>目安：国保 ±数万円〜十数万円</strong>。令和8年度から加わった「子ども・子育て支援納付金分」は、自治体の公表例（所得割0.3％・均等割1,440円・18歳未満の子は均等割なし・上限3万円）を目安にして含めています。実際の率は市区町村で異なります。</span></label>
     </div>
     <div class="row">
       <label>この試算は1年目のものです<span class="hint">国保は前年の所得で決まるため、この試算は退職1年目の比較です。任意継続は2年間で自動的に終了し、その後は国保に切り替わります。2年目以降は、その年の所得によってどちらが得かが変わることがあるため、そのつど確認が必要です。</span></label>
@@ -272,7 +272,7 @@
     <div class="row">
       <label>金額だけで決められるとは限りません<span class="hint">傷病手当金の継続受給や、組合独自の付加給付など、保険の給付内容には違いがあります。差額が小さい場合は特に、金額以外の判断材料もあわせてご検討ください。</span></label>
     </div>
-    <div class="note-box">本ツールの国民健康保険料は、全国平均の料率を基にした概算です（お住まいの市区町村によって、実際の料率はこれより高いことも低いこともあります）。また、令和8年度から全国的に「子ども・子育て支援納付金分」が新たに加わっており、本ツールでは未反映のため、実際の国保はこの試算より高くなります。</div>
+    <div class="note-box">本ツールの国民健康保険料は、全国平均の料率を基にした概算です（お住まいの市区町村によって、実際の料率はこれより高いことも低いこともあります）。令和8年度から加わった「子ども・子育て支援納付金分」は、全国平均の公表値がないため、自治体の公表例を目安にして含めています（「自分で入力」を選んでも、この分は目安の値のままです）。</div>
   </div>
 
   <div id="branchArea"></div>
@@ -306,6 +306,9 @@ const PARAMS = {
     // （支援/医療=0.351、介護/医療=0.1225）で医療分から按分した推計値
     支援: { 率:0.0324, 均等:11126, 平等:9354, 上限:260000 },
     介護: { 率:0.0113, 均等:3882, 平等:3264, 上限:170000 },
+    // 子ども・子育て支援納付金分（令和8年度新設）：全国平均の公表値がないため、自治体の公表例（所得割0.3%・均等割1,440円）を目安に採用。
+    // 平等割なし。18歳年度末までの子の均等割は全額軽減（本ツールでは「お子さま」は全員対象外として扱う）。上限3万円。
+    子育て: { 率:0.003, 均等:1440, 平等:0, 上限:30000 },
   },
   国民年金_年額: 215040,
   その他社保_介護保険料率目安: 0.0162,
@@ -364,15 +367,17 @@ function calcKokuho(shotokuGoukei, ninzuInfo, shichouParams){
     介護: { ...zenkoku.介護, ...(shichouParams?.介護 || {}) },
   };
   const santei = Math.max(0, shotokuGoukei - 430000);
-  const { otonaNinzu, mijuNinzu, kaigoTaishoNinzu } = ninzuInfo;
+  const { otonaNinzu, mijuNinzu, kaigoTaishoNinzu, kodomoIjoNinzu = 0 } = ninzuInfo;
   const kintouKazu = otonaNinzu + mijuNinzu*PARAMS.未就学児軽減率;
 
   const iryo = Math.min(santei*p.医療.率 + p.医療.均等*kintouKazu + p.医療.平等, p.医療.上限);
   const shien = Math.min(santei*p.支援.率 + p.支援.均等*kintouKazu + p.支援.平等, p.支援.上限);
+  const kosodateNinzu = otonaNinzu - kodomoIjoNinzu; // 18歳未満の子は均等割が全額軽減
+  const kosodate = Math.min(santei*zenkoku.子育て.率 + zenkoku.子育て.均等*Math.max(1,kosodateNinzu), zenkoku.子育て.上限);
   const kaigo = kaigoTaishoNinzu>0
     ? Math.min(santei*p.介護.率 + p.介護.均等*kaigoTaishoNinzu + p.介護.平等, p.介護.上限)
     : 0;
-  return { 医療:iryo, 支援:shien, 介護:kaigo, 合計: iryo+shien+kaigo };
+  return { 医療:iryo, 支援:shien, 介護:kaigo, 子育て:kosodate, 合計: iryo+shien+kaigo+kosodate };
 }
 
 // 任意継続：標準報酬月額×料率×12ヶ月、全額自己負担（扶養家族が増えても保険料は変わらない）
@@ -508,7 +513,7 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
   const isCustom = shichouName === '__custom__';
   const shichouParams = isCustom ? readCustomShichouParams() : null;
 
-  const kokuhoEn = calcKokuho(shotoku, { otonaNinzu, mijuNinzu, kaigoTaishoNinzu }, shichouParams).合計;
+  const kokuhoEn = calcKokuho(shotoku, { otonaNinzu, mijuNinzu, kaigoTaishoNinzu, kodomoIjoNinzu: kodomoIjo }, shichouParams).合計;
   const ninikeizokuEn = calcNinikeizoku(hyojunGetsugakuMan, ritsuPct, age);
 
   const { seido, cap } = currentCap();
